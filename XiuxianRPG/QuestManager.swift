@@ -146,6 +146,33 @@ class QuestManager {
         }
     }
     
+    func onMonsterKilled(name: String, level: Int) {
+        // Kill quest
+        updateQuestProgress(type: .kill, target: name)
+        
+        // Boss quest
+        if name.contains("BOSS") {
+            updateQuestProgress(type: .boss, target: name)
+            EventManager.shared.dispatch(.bossDefeated(bossName: name))
+        }
+        
+        // Update stats
+        StatsManager.shared.recordKill(monsterName: name, damage: 0, time: 0)
+    }
+    
+    func onLevelUp(level: Int) {
+        // Level quest
+        updateQuestProgress(type: .level, target: "\(level)")
+        
+        // Update stats
+        StatsManager.shared.recordLevelUp(newLevel: level)
+    }
+    
+    func onAreaChange(areaName: String) {
+        // Explore quest
+        updateQuestProgress(type: .explore, target: areaName)
+    }
+    
     func getQuestProgress(_ quest: Quest) -> (current: Int, required: Int) {
         guard let activeQuest = activeQuests.first(where: { $0.id == quest.id }) else {
             return (0, quest.targetCount)
@@ -178,12 +205,12 @@ class QuestManager {
     
     // MARK: - Rewards
     
-    private func giveReward(_ reward: QuestReward) {
+    func giveReward(_ reward: QuestReward) {
         let gameManager = GameManager.shared
         let player = gameManager.getPlayer()
         
         player.cultivation += reward.cultivation
-        player.experience += reward.experience
+        player.addGold(reward.gold)
         
         // Check for level up
         let requiredCultivation = player.level * 100
@@ -191,8 +218,77 @@ class QuestManager {
             gameManager.levelUp()
         }
         
-        // Add gold (if we implement gold system)
-        // player.gold += reward.gold
+        // Dispatch quest completed event
+        if activeQuests.contains(where: { $0.reward == reward }) {
+            if let quest = activeQuests.first(where: { $0.reward == reward }) {
+                EventManager.shared.dispatch(.questCompleted(questId: quest.id))
+            }
+        }
+        
+        // Update stats
+        StatsManager.shared.recordQuestCompleted()
+    }
+    
+    // MARK: - Quest Checks
+    
+    func checkQuests() {
+        // Check for level-based quest completions
+        let gameManager = GameManager.shared
+        let player = gameManager.getPlayer()
+        
+        // Refresh available quests based on current level
+        availableQuests = [
+            Quest(
+                id: "kill_wolves",
+                name: "猎杀野狼",
+                description: "消灭5只野狼",
+                type: .kill,
+                target: "野狼",
+                targetCount: 5,
+                reward: QuestReward(experience: 50, cultivation: 20, gold: 10),
+                levelRequirement: 1
+            ),
+            Quest(
+                id: "reach_level_5",
+                name: "修炼有成",
+                description: "达到5级",
+                type: .level,
+                target: "5",
+                targetCount: 1,
+                reward: QuestReward(experience: 100, cultivation: 50, gold: 20),
+                levelRequirement: 1
+            ),
+            Quest(
+                id: "explore_forest",
+                name: "探索幽暗森林",
+                description: "探索幽暗森林区域",
+                type: .explore,
+                target: "幽暗森林",
+                targetCount: 1,
+                reward: QuestReward(experience: 75, cultivation: 30, gold: 15),
+                levelRequirement: 1
+            ),
+            Quest(
+                id: "collect_equipment",
+                name: "收集装备",
+                description: "收集3件装备",
+                type: .collect,
+                target: "equipment",
+                targetCount: 3,
+                reward: QuestReward(experience: 120, cultivation: 60, gold: 25),
+                levelRequirement: 5
+            ),
+            Quest(
+                id: "defeat_boss",
+                name: "击败BOSS",
+                description: "击败树妖BOSS",
+                type: .boss,
+                target: "树妖",
+                targetCount: 1,
+                reward: QuestReward(experience: 200, cultivation: 100, gold: 50),
+                levelRequirement: 10
+            )
+        ]
     }
     
     // MARK: - Quest Filtering
@@ -240,7 +336,7 @@ class QuestManager {
 
 // MARK: - Quest Model
 
-struct Quest: Codable {
+struct Quest: Codable, Equatable {
     let id: String
     let name: String
     let description: String
@@ -254,6 +350,10 @@ struct Quest: Codable {
     var isCompleted: Bool = false
     var progress: Int = 0
     var completedDate: Date?
+    
+    static func == (lhs: Quest, rhs: Quest) -> Bool {
+        lhs.id == rhs.id
+    }
     
     enum CodingKeys: String, CodingKey {
         case id, name, description, type, target, targetCount, reward, levelRequirement

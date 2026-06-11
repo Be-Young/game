@@ -199,6 +199,28 @@ class StatsManager {
     
     // MARK: - Stat Queries
     
+    func getTotalKills() -> Int {
+        return stats.totalKills
+    }
+    
+    func getHighestLevel() -> Int {
+        return stats.highestLevel
+    }
+    
+    func getQuestsCompleted() -> Int {
+        return stats.totalQuestsCompleted
+    }
+    
+    func getBossesKilled() -> Int {
+        return stats.bossesKilled.values.reduce(0, +)
+    }
+    
+    func getAreasExplored() -> Int {
+        return stats.totalAreasExplored
+    }
+    
+    // MARK: - Stat Queries (legacy)
+    
     func getStats() -> GameStats {
         return stats
     }

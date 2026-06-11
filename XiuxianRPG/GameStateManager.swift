@@ -81,25 +81,34 @@ class GameStateManager {
         // Load area
         if let areaIndex = defaults.object(forKey: Keys.currentAreaIndex) as? Int {
             let area = getArea(for: areaIndex)
-            // Note: We need to update GameManager's currentArea
-            // This is a simplified version - in a real game, you'd have a proper area management system
+            // Note: Area switching would need GameManager integration
         }
         
         // Calculate offline cultivation
         if let lastSaveDate = defaults.object(forKey: Keys.lastSaveDate) as? Date {
             let offlineTime = Date().timeIntervalSince(lastSaveDate)
-            let offlineCultivation = Int(offlineTime) // 1 cultivation per second
-            player.cultivation += offlineCultivation
+            let offlineSeconds = Int(offlineTime)
+            guard offlineSeconds > 0 else { return }
             
-            // Check for level ups
-            let requiredCultivation = player.level * 100
-            if player.cultivation >= requiredCultivation {
-                let levelUps = player.cultivation / requiredCultivation
-                for _ in 0..<levelUps {
-                    gameManager.levelUp()
+            let offlineCultivation = offlineSeconds // 1 cultivation per second offline
+            
+            // Cap offline cultivation to 1 hour
+            let cappedCultivation = min(offlineCultivation, 3600)
+            player.cultivation += cappedCultivation
+            
+            // Apply level ups
+            while true {
+                let requiredCultivation = player.level * 100
+                if player.cultivation >= requiredCultivation {
+                    player.level += 1
+                    player.cultivation -= player.level * 100
+                } else {
+                    break
                 }
-                player.cultivation = player.cultivation % requiredCultivation
             }
+            
+            player.recalcStats()
+            print("Offline cultivation: \(cappedCultivation) over \(offlineSeconds)s")
         }
         
         print("Game state loaded")
@@ -140,10 +149,11 @@ class GameStateManager {
     // MARK: - Reset Methods
     
     func resetGameState() {
-        let domain = Bundle.main.bundleIdentifier!
-        defaults.removePersistentDomain(forName: domain)
+        let keys = ["playerHealth", "playerMaxHealth", "playerAttack", "playerDefense",
+                     "playerCultivation", "playerLevel", "playerRealm", "currentAreaIndex", "lastSaveDate"]
+        for key in keys {
+            defaults.removeObject(forKey: key)
+        }
         defaults.synchronize()
-        
-        print("Game state reset")
     }
 }

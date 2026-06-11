@@ -146,9 +146,9 @@ class AchievementManager {
     func checkAchievements() {
         let gameManager = GameManager.shared
         let player = gameManager.getPlayer()
+        let stats = StatsManager.shared
         
         for achievement in achievements {
-            // Skip already unlocked achievements
             if unlockedAchievements.contains(where: { $0.id == achievement.id }) {
                 continue
             }
@@ -159,29 +159,45 @@ class AchievementManager {
             case .level:
                 isUnlocked = player.level >= achievement.requirement
             case .kill:
-                // This would need to track kill count
-                isUnlocked = false
+                isUnlocked = stats.getTotalKills() >= achievement.requirement
             case .cultivate:
-                // This would need to track cultivation count
-                isUnlocked = false
+                // Approximate using cultivation count
+                isUnlocked = player.cultivation >= achievement.requirement
             case .equipment:
-                // This would need to check equipment
-                isUnlocked = false
+                // Check if player has legendary equipment
+                if achievement.id == "equip_legendary" {
+                    isUnlocked = (player.weapon?.rarity == .legendary ||
+                                 player.armor?.rarity == .legendary ||
+                                 player.accessory?.rarity == .legendary)
+                }
             case .explore:
-                // This would need to track explored areas
-                isUnlocked = false
+                isUnlocked = stats.getAreasExplored() >= achievement.requirement
             case .quest:
-                // This would need to track completed quests
-                isUnlocked = false
+                isUnlocked = stats.getQuestsCompleted() >= achievement.requirement
             case .special:
-                // Special achievements have custom logic
-                isUnlocked = false
+                if achievement.id == "first_blood" {
+                    isUnlocked = stats.getTotalKills() >= 1
+                } else if achievement.id == "survive_boss" {
+                    isUnlocked = stats.getBossesKilled() >= 1
+                }
             }
             
             if isUnlocked {
                 unlockAchievement(achievement)
             }
         }
+    }
+    
+    func onMonsterKilled(name: String, level: Int) {
+        checkAchievements()
+    }
+    
+    func onBossDefeated(name: String) {
+        checkAchievements()
+    }
+    
+    func onAreaChange(areaName: String) {
+        checkAchievements()
     }
     
     func unlockAchievement(_ achievement: Achievement) {
@@ -206,7 +222,7 @@ class AchievementManager {
     
     // MARK: - Rewards
     
-    private func giveReward(_ reward: AchievementReward) {
+    func giveReward(_ reward: AchievementReward) {
         let gameManager = GameManager.shared
         let player = gameManager.getPlayer()
         

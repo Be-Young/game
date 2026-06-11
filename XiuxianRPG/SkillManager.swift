@@ -8,8 +8,8 @@ class SkillManager {
     
     // MARK: - Properties
     
-    private var skills: [String: Skill] = [:]
-    private var playerSkills: [String: PlayerSkill] = [:]
+    var skills: [String: Skill] = [:]
+    var playerSkills: [String: PlayerSkill] = [:]
     private var cooldowns: [String: Date] = [:]
     
     // MARK: - Initialization
@@ -55,13 +55,33 @@ class SkillManager {
         let levelRequirement: Int
         let realmRequirement: String?
         let icon: String
+        let powerMultiplier: Double
+        
+        init(id: String = "", name: String, description: String, type: SkillType, target: SkillTarget,
+             manaCost: Int, cooldown: TimeInterval, damage: Int = 0, healing: Int = 0,
+             duration: TimeInterval = 0, levelRequirement: Int = 1, realmRequirement: String? = nil,
+             icon: String = "", powerMultiplier: Double = 1.5) {
+            self.id = id
+            self.name = name
+            self.description = description
+            self.type = type
+            self.target = target
+            self.manaCost = manaCost
+            self.cooldown = cooldown
+            self.damage = damage
+            self.healing = healing
+            self.duration = duration
+            self.levelRequirement = levelRequirement
+            self.realmRequirement = realmRequirement
+            self.icon = icon
+            self.powerMultiplier = powerMultiplier
+        }
         
         func canUse(level: Int, realm: String, mana: Int) -> Bool {
             guard level >= levelRequirement else { return false }
             guard mana >= manaCost else { return false }
             
             if let requiredRealm = realmRequirement {
-                // Check realm hierarchy
                 let realmOrder = ["炼气", "筑基", "金丹", "元婴", "化神", "合体", "大乘", "渡劫"]
                 guard let currentIndex = realmOrder.firstIndex(of: realm),
                       let requiredIndex = realmOrder.firstIndex(of: requiredRealm),
@@ -92,268 +112,133 @@ class SkillManager {
     // MARK: - Setup Skills
     
     private func setupSkills() {
-        // Attack skills
         skills["slash"] = Skill(
-            id: "slash",
-            name: "斩击",
-            description: "对单个敌人造成伤害",
-            type: .attack,
-            target: .singleEnemy,
-            manaCost: 10,
-            cooldown: 2.0,
-            damage: 50,
-            healing: 0,
-            duration: 0,
-            levelRequirement: 1,
-            realmRequirement: nil,
-            icon: "⚔"
+            id: "slash", name: "斩击", description: "对单个敌人造成伤害",
+            type: .attack, target: .singleEnemy, manaCost: 10, cooldown: 2.0,
+            damage: 50, healing: 0, duration: 0, levelRequirement: 1,
+            realmRequirement: nil, icon: "⚔", powerMultiplier: 1.5
         )
         
         skills["fireball"] = Skill(
-            id: "fireball",
-            name: "火球术",
-            description: "发射火球造成范围伤害",
-            type: .attack,
-            target: .area,
-            manaCost: 25,
-            cooldown: 5.0,
-            damage: 100,
-            healing: 0,
-            duration: 0,
-            levelRequirement: 5,
-            realmRequirement: "炼气",
-            icon: "🔥"
+            id: "fireball", name: "火球术", description: "发射火球造成范围伤害",
+            type: .attack, target: .area, manaCost: 25, cooldown: 5.0,
+            damage: 100, healing: 0, duration: 0, levelRequirement: 5,
+            realmRequirement: "炼气", icon: "🔥", powerMultiplier: 2.0
         )
         
         skills["lightning"] = Skill(
-            id: "lightning",
-            name: "雷击",
-            description: "召唤雷电攻击敌人",
-            type: .attack,
-            target: .singleEnemy,
-            manaCost: 40,
-            cooldown: 8.0,
-            damage: 200,
-            healing: 0,
-            duration: 0,
-            levelRequirement: 10,
-            realmRequirement: "筑基",
-            icon: "⚡"
+            id: "lightning", name: "雷击", description: "召唤雷电攻击敌人",
+            type: .attack, target: .singleEnemy, manaCost: 40, cooldown: 8.0,
+            damage: 200, healing: 0, duration: 0, levelRequirement: 10,
+            realmRequirement: "筑基", icon: "⚡", powerMultiplier: 2.5
         )
         
         skills["ice_blast"] = Skill(
-            id: "ice_blast",
-            name: "冰冻术",
-            description: "冻结敌人并造成伤害",
-            type: .attack,
-            target: .singleEnemy,
-            manaCost: 35,
-            cooldown: 6.0,
-            damage: 150,
-            healing: 0,
-            duration: 3.0,
-            levelRequirement: 8,
-            realmRequirement: "炼气",
-            icon: "❄"
+            id: "ice_blast", name: "冰冻术", description: "冻结敌人并造成伤害",
+            type: .attack, target: .singleEnemy, manaCost: 35, cooldown: 6.0,
+            damage: 150, healing: 0, duration: 3.0, levelRequirement: 8,
+            realmRequirement: "炼气", icon: "❄", powerMultiplier: 2.0
         )
         
-        // Defense skills
         skills["shield"] = Skill(
-            id: "shield",
-            name: "护盾",
-            description: "创建一个吸收伤害的护盾",
-            type: .defense,
-            target: .self_,
-            manaCost: 30,
-            cooldown: 10.0,
-            damage: 0,
-            healing: 0,
-            duration: 5.0,
-            levelRequirement: 3,
-            realmRequirement: nil,
-            icon: "🛡"
+            id: "shield", name: "护盾", description: "创建一个吸收伤害的护盾",
+            type: .defense, target: .self_, manaCost: 30, cooldown: 10.0,
+            damage: 0, healing: 0, duration: 5.0, levelRequirement: 3,
+            realmRequirement: nil, icon: "🛡", powerMultiplier: 1.0
         )
         
         skills["iron_skin"] = Skill(
-            id: "iron_skin",
-            name: "铁布衫",
-            description: "暂时提高防御力",
-            type: .defense,
-            target: .self_,
-            manaCost: 50,
-            cooldown: 15.0,
-            damage: 0,
-            healing: 0,
-            duration: 8.0,
-            levelRequirement: 12,
-            realmRequirement: "筑基",
-            icon: "🏋"
+            id: "iron_skin", name: "铁布衫", description: "暂时提高防御力",
+            type: .defense, target: .self_, manaCost: 50, cooldown: 15.0,
+            damage: 0, healing: 0, duration: 8.0, levelRequirement: 12,
+            realmRequirement: "筑基", icon: "🏋", powerMultiplier: 1.0
         )
         
-        // Healing skills
         skills["heal"] = Skill(
-            id: "heal",
-            name: "治疗",
-            description: "恢复生命值",
-            type: .healing,
-            target: .self_,
-            manaCost: 20,
-            cooldown: 5.0,
-            damage: 0,
-            healing: 100,
-            duration: 0,
-            levelRequirement: 2,
-            realmRequirement: nil,
-            icon: "💚"
+            id: "heal", name: "治疗", description: "恢复生命值",
+            type: .healing, target: .self_, manaCost: 20, cooldown: 5.0,
+            damage: 0, healing: 100, duration: 0, levelRequirement: 2,
+            realmRequirement: nil, icon: "💚", powerMultiplier: 1.5
         )
         
         skills["regeneration"] = Skill(
-            id: "regeneration",
-            name: "回春术",
-            description: "持续恢复生命值",
-            type: .healing,
-            target: .self_,
-            manaCost: 40,
-            cooldown: 12.0,
-            damage: 0,
-            healing: 50,
-            duration: 10.0,
-            levelRequirement: 7,
-            realmRequirement: "炼气",
-            icon: "🌿"
+            id: "regeneration", name: "回春术", description: "持续恢复生命值",
+            type: .healing, target: .self_, manaCost: 40, cooldown: 12.0,
+            damage: 0, healing: 50, duration: 10.0, levelRequirement: 7,
+            realmRequirement: "炼气", icon: "🌿", powerMultiplier: 2.0
         )
         
-        // Buff skills
         skills["strength"] = Skill(
-            id: "strength",
-            name: "力量增强",
-            description: "暂时提高攻击力",
-            type: .buff,
-            target: .self_,
-            manaCost: 25,
-            cooldown: 20.0,
-            damage: 0,
-            healing: 0,
-            duration: 15.0,
-            levelRequirement: 4,
-            realmRequirement: nil,
-            icon: "💪"
+            id: "strength", name: "力量增强", description: "暂时提高攻击力",
+            type: .buff, target: .self_, manaCost: 25, cooldown: 20.0,
+            damage: 0, healing: 0, duration: 15.0, levelRequirement: 4,
+            realmRequirement: nil, icon: "💪", powerMultiplier: 1.0
         )
         
         skills["speed_up"] = Skill(
-            id: "speed_up",
-            name: "疾风步",
-            description: "暂时提高攻击速度",
-            type: .buff,
-            target: .self_,
-            manaCost: 30,
-            cooldown: 18.0,
-            damage: 0,
-            healing: 0,
-            duration: 12.0,
-            levelRequirement: 6,
-            realmRequirement: "炼气",
-            icon: "💨"
+            id: "speed_up", name: "疾风步", description: "暂时提高攻击速度",
+            type: .buff, target: .self_, manaCost: 30, cooldown: 18.0,
+            damage: 0, healing: 0, duration: 12.0, levelRequirement: 6,
+            realmRequirement: "炼气", icon: "💨", powerMultiplier: 1.0
         )
         
-        // Debuff skills
         skills["poison"] = Skill(
-            id: "poison",
-            name: "毒术",
-            description: "使敌人中毒持续掉血",
-            type: .debuff,
-            target: .singleEnemy,
-            manaCost: 35,
-            cooldown: 10.0,
-            damage: 20,
-            healing: 0,
-            duration: 8.0,
-            levelRequirement: 9,
-            realmRequirement: "炼气",
-            icon: "☠"
+            id: "poison", name: "毒术", description: "使敌人中毒持续掉血",
+            type: .debuff, target: .singleEnemy, manaCost: 35, cooldown: 10.0,
+            damage: 20, healing: 0, duration: 8.0, levelRequirement: 9,
+            realmRequirement: "炼气", icon: "☠", powerMultiplier: 1.5
         )
         
         skills["weakness"] = Skill(
-            id: "weakness",
-            name: "虚弱",
-            description: "降低敌人攻击力",
-            type: .debuff,
-            target: .singleEnemy,
-            manaCost: 40,
-            cooldown: 15.0,
-            damage: 0,
-            healing: 0,
-            duration: 10.0,
-            levelRequirement: 11,
-            realmRequirement: "筑基",
-            icon: "📉"
+            id: "weakness", name: "虚弱", description: "降低敌人攻击力",
+            type: .debuff, target: .singleEnemy, manaCost: 40, cooldown: 15.0,
+            damage: 0, healing: 0, duration: 10.0, levelRequirement: 11,
+            realmRequirement: "筑基", icon: "📉", powerMultiplier: 1.0
         )
         
-        // Utility skills
         skills["teleport"] = Skill(
-            id: "teleport",
-            name: "瞬移",
-            description: "瞬间移动到指定位置",
-            type: .utility,
-            target: .area,
-            manaCost: 50,
-            cooldown: 30.0,
-            damage: 0,
-            healing: 0,
-            duration: 0,
-            levelRequirement: 15,
-            realmRequirement: "金丹",
-            icon: "🌀"
+            id: "teleport", name: "瞬移", description: "瞬间移动到指定位置",
+            type: .utility, target: .area, manaCost: 50, cooldown: 30.0,
+            damage: 0, healing: 0, duration: 0, levelRequirement: 15,
+            realmRequirement: "金丹", icon: "🌀", powerMultiplier: 1.0
         )
         
         skills["detect"] = Skill(
-            id: "detect",
-            name: "探测",
-            description: "探测周围敌人和宝箱",
-            type: .utility,
-            target: .area,
-            manaCost: 20,
-            cooldown: 25.0,
-            damage: 0,
-            healing: 0,
-            duration: 10.0,
-            levelRequirement: 5,
-            realmRequirement: "炼气",
-            icon: "👁"
+            id: "detect", name: "探测", description: "探测周围敌人和宝箱",
+            type: .utility, target: .area, manaCost: 20, cooldown: 25.0,
+            damage: 0, healing: 0, duration: 10.0, levelRequirement: 5,
+            realmRequirement: "炼气", icon: "👁", powerMultiplier: 1.0
         )
         
-        // Ultimate skills
         skills["meteor"] = Skill(
-            id: "meteor",
-            name: "陨石坠落",
-            description: "召唤陨石造成巨大范围伤害",
-            type: .ultimate,
-            target: .allEnemies,
-            manaCost: 100,
-            cooldown: 60.0,
-            damage: 500,
-            healing: 0,
-            duration: 0,
-            levelRequirement: 20,
-            realmRequirement: "金丹",
-            icon: "☄"
+            id: "meteor", name: "陨石坠落", description: "召唤陨石造成巨大范围伤害",
+            type: .ultimate, target: .allEnemies, manaCost: 100, cooldown: 60.0,
+            damage: 500, healing: 0, duration: 0, levelRequirement: 20,
+            realmRequirement: "金丹", icon: "☄", powerMultiplier: 3.0
         )
         
         skills["resurrection"] = Skill(
-            id: "resurrection",
-            name: "复活",
-            description: "复活并恢复部分生命值",
-            type: .ultimate,
-            target: .self_,
-            manaCost: 150,
-            cooldown: 300.0,
-            damage: 0,
-            healing: 1000,
-            duration: 0,
-            levelRequirement: 30,
-            realmRequirement: "元婴",
-            icon: "✨"
+            id: "resurrection", name: "复活", description: "复活并恢复部分生命值",
+            type: .ultimate, target: .self_, manaCost: 150, cooldown: 300.0,
+            damage: 0, healing: 1000, duration: 0, levelRequirement: 30,
+            realmRequirement: "元婴", icon: "✨", powerMultiplier: 5.0
         )
+    }
+    
+    func useSkill(skillId: String) {
+        cooldowns[skillId] = Date()
+    }
+    
+    func isOnCooldown(skillId: String) -> Bool {
+        guard let lastUsed = cooldowns[skillId] else { return false }
+        let skill = skills[skillId]
+        guard let s = skill else { return false }
+        let timeSinceLastUse = Date().timeIntervalSince(lastUsed)
+        return timeSinceLastUse < s.cooldown
+    }
+    
+    func getSkillInfo(skillId: String) -> Skill? {
+        return skills[skillId]
     }
     
     // MARK: - Skill Management
